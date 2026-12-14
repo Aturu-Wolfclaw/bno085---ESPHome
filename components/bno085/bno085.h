@@ -20,9 +20,15 @@ class BNO085Component : public PollingComponent, public i2c::I2CDevice {
   void set_roll_sensor(sensor::Sensor *sensor) { this->roll_sensor_ = sensor; }
   void set_pitch_sensor(sensor::Sensor *sensor) { this->pitch_sensor_ = sensor; }
   void set_yaw_sensor(sensor::Sensor *sensor) { this->yaw_sensor_ = sensor; }
-  void set_accel_x_sensor(sensor::Sensor *sensor) { this->accel_x_sensor_ = sensor; }
-  void set_accel_y_sensor(sensor::Sensor *sensor) { this->accel_y_sensor_ = sensor; }
-  void set_accel_z_sensor(sensor::Sensor *sensor) { this->accel_z_sensor_ = sensor; }
+  void set_quaternion_w_sensor(sensor::Sensor *sensor) { this->quaternion_w_sensor_ = sensor; }
+  void set_quaternion_x_sensor(sensor::Sensor *sensor) { this->quaternion_x_sensor_ = sensor; }
+  void set_quaternion_y_sensor(sensor::Sensor *sensor) { this->quaternion_y_sensor_ = sensor; }
+  void set_quaternion_z_sensor(sensor::Sensor *sensor) { this->quaternion_z_sensor_ = sensor; }
+  void set_accuracy_sensor(sensor::Sensor *sensor) { this->accuracy_sensor_ = sensor; }
+  void set_calibration_status_sensor(sensor::Sensor *sensor) { this->calibration_status_sensor_ = sensor; }
+  void set_linear_accel_x_sensor(sensor::Sensor *sensor) { this->linear_accel_x_sensor_ = sensor; }
+  void set_linear_accel_y_sensor(sensor::Sensor *sensor) { this->linear_accel_y_sensor_ = sensor; }
+  void set_linear_accel_z_sensor(sensor::Sensor *sensor) { this->linear_accel_z_sensor_ = sensor; }
   void set_gyro_x_sensor(sensor::Sensor *sensor) { this->gyro_x_sensor_ = sensor; }
   void set_gyro_y_sensor(sensor::Sensor *sensor) { this->gyro_y_sensor_ = sensor; }
   void set_gyro_z_sensor(sensor::Sensor *sensor) { this->gyro_z_sensor_ = sensor; }
@@ -30,8 +36,8 @@ class BNO085Component : public PollingComponent, public i2c::I2CDevice {
   void set_rotation_vector_interval_ms(uint32_t interval) {
     this->rotation_vector_interval_ms_ = interval;
   }
-  void set_accelerometer_interval_ms(uint32_t interval) {
-    this->accelerometer_interval_ms_ = interval;
+  void set_linear_acceleration_interval_ms(uint32_t interval) {
+    this->linear_acceleration_interval_ms_ = interval;
   }
   void set_gyroscope_interval_ms(uint32_t interval) {
     this->gyroscope_interval_ms_ = interval;
@@ -41,7 +47,7 @@ class BNO085Component : public PollingComponent, public i2c::I2CDevice {
   void enable_reports_();
   void handle_sensor_event_(const sh2_SensorValue_t &value);
   void publish_rotation_vector_(const sh2_SensorValue_t &value);
-  void publish_accelerometer_(const sh2_SensorValue_t &value);
+  void publish_linear_acceleration_(const sh2_SensorValue_t &value);
   void publish_gyroscope_(const sh2_SensorValue_t &value);
 
   static int hal_open_(sh2_Hal_t *self);
@@ -65,17 +71,25 @@ class BNO085Component : public PollingComponent, public i2c::I2CDevice {
   static constexpr uint16_t I2C_CHUNK_SIZE = 32;
   uint8_t i2c_chunk_buffer_[I2C_CHUNK_SIZE]{};
 
-  uint32_t rotation_vector_interval_ms_{50};
-  uint32_t accelerometer_interval_ms_{50};
-  uint32_t gyroscope_interval_ms_{50};
+  uint32_t rotation_vector_interval_ms_{100};
+  uint32_t linear_acceleration_interval_ms_{100};
+  uint32_t gyroscope_interval_ms_{100};
 
   sensor::Sensor *roll_sensor_{nullptr};
   sensor::Sensor *pitch_sensor_{nullptr};
   sensor::Sensor *yaw_sensor_{nullptr};
 
-  sensor::Sensor *accel_x_sensor_{nullptr};
-  sensor::Sensor *accel_y_sensor_{nullptr};
-  sensor::Sensor *accel_z_sensor_{nullptr};
+  sensor::Sensor *quaternion_w_sensor_{nullptr};
+  sensor::Sensor *quaternion_x_sensor_{nullptr};
+  sensor::Sensor *quaternion_y_sensor_{nullptr};
+  sensor::Sensor *quaternion_z_sensor_{nullptr};
+
+  sensor::Sensor *accuracy_sensor_{nullptr};
+  sensor::Sensor *calibration_status_sensor_{nullptr};
+
+  sensor::Sensor *linear_accel_x_sensor_{nullptr};
+  sensor::Sensor *linear_accel_y_sensor_{nullptr};
+  sensor::Sensor *linear_accel_z_sensor_{nullptr};
 
   sensor::Sensor *gyro_x_sensor_{nullptr};
   sensor::Sensor *gyro_y_sensor_{nullptr};

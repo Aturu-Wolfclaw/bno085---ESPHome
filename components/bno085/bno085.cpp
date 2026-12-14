@@ -82,9 +82,15 @@ void BNO085Component::dump_config() {
   LOG_SENSOR("  ", "Roll", this->roll_sensor_);
   LOG_SENSOR("  ", "Pitch", this->pitch_sensor_);
   LOG_SENSOR("  ", "Yaw", this->yaw_sensor_);
-  LOG_SENSOR("  ", "Accel X", this->accel_x_sensor_);
-  LOG_SENSOR("  ", "Accel Y", this->accel_y_sensor_);
-  LOG_SENSOR("  ", "Accel Z", this->accel_z_sensor_);
+  LOG_SENSOR("  ", "Quaternion W", this->quaternion_w_sensor_);
+  LOG_SENSOR("  ", "Quaternion X", this->quaternion_x_sensor_);
+  LOG_SENSOR("  ", "Quaternion Y", this->quaternion_y_sensor_);
+  LOG_SENSOR("  ", "Quaternion Z", this->quaternion_z_sensor_);
+  LOG_SENSOR("  ", "Rotation Vector Accuracy", this->accuracy_sensor_);
+  LOG_SENSOR("  ", "Rotation Vector Calibration Status", this->calibration_status_sensor_);
+  LOG_SENSOR("  ", "Linear Accel X", this->linear_accel_x_sensor_);
+  LOG_SENSOR("  ", "Linear Accel Y", this->linear_accel_y_sensor_);
+  LOG_SENSOR("  ", "Linear Accel Z", this->linear_accel_z_sensor_);
   LOG_SENSOR("  ", "Gyro X", this->gyro_x_sensor_);
   LOG_SENSOR("  ", "Gyro Y", this->gyro_y_sensor_);
   LOG_SENSOR("  ", "Gyro Z", this->gyro_z_sensor_);
@@ -105,22 +111,25 @@ void BNO085Component::enable_reports_() {
   config.sensorSpecific = 0;
 
   const uint32_t rotation_us = this->rotation_vector_interval_ms_ * 1000UL;
-  const uint32_t accel_us = this->accelerometer_interval_ms_ * 1000UL;
+  const uint32_t linear_accel_us = this->linear_acceleration_interval_ms_ * 1000UL;
   const uint32_t gyro_us = this->gyroscope_interval_ms_ * 1000UL;
 
   if ((this->roll_sensor_ != nullptr) || (this->pitch_sensor_ != nullptr) ||
-      (this->yaw_sensor_ != nullptr)) {
+      (this->yaw_sensor_ != nullptr) || (this->quaternion_w_sensor_ != nullptr) ||
+      (this->quaternion_x_sensor_ != nullptr) || (this->quaternion_y_sensor_ != nullptr) ||
+      (this->quaternion_z_sensor_ != nullptr) || (this->accuracy_sensor_ != nullptr) ||
+      (this->calibration_status_sensor_ != nullptr)) {
     config.reportInterval_us = rotation_us;
     if (sh2_setSensorConfig(SH2_ROTATION_VECTOR, &config) != SH2_OK) {
       ESP_LOGW(TAG, "Failed to configure SH2_ROTATION_VECTOR");
     }
   }
 
-  if ((this->accel_x_sensor_ != nullptr) || (this->accel_y_sensor_ != nullptr) ||
-      (this->accel_z_sensor_ != nullptr)) {
-    config.reportInterval_us = accel_us;
-    if (sh2_setSensorConfig(SH2_ACCELEROMETER, &config) != SH2_OK) {
-      ESP_LOGW(TAG, "Failed to configure SH2_ACCELEROMETER");
+  if ((this->linear_accel_x_sensor_ != nullptr) || (this->linear_accel_y_sensor_ != nullptr) ||
+      (this->linear_accel_z_sensor_ != nullptr)) {
+    config.reportInterval_us = linear_accel_us;
+    if (sh2_setSensorConfig(SH2_LINEAR_ACCELERATION, &config) != SH2_OK) {
+      ESP_LOGW(TAG, "Failed to configure SH2_LINEAR_ACCELERATION");
     }
   }
 
@@ -138,8 +147,8 @@ void BNO085Component::handle_sensor_event_(const sh2_SensorValue_t &value) {
     case SH2_ROTATION_VECTOR:
       this->publish_rotation_vector_(value);
       break;
-    case SH2_ACCELEROMETER:
-      this->publish_accelerometer_(value);
+    case SH2_LINEAR_ACCELERATION:
+      this->publish_linear_acceleration_(value);
       break;
     case SH2_GYROSCOPE_CALIBRATED:
       this->publish_gyroscope_(value);
@@ -154,6 +163,26 @@ void BNO085Component::publish_rotation_vector_(const sh2_SensorValue_t &value) {
   const float qx = value.un.rotationVector.i;
   const float qy = value.un.rotationVector.j;
   const float qz = value.un.rotationVector.k;
+
+  if (this->accuracy_sensor_ != nullptr) {
+    this->accuracy_sensor_->publish_state(value.un.rotationVector.accuracy);
+  }
+  if (this->calibration_status_sensor_ != nullptr) {
+    this->calibration_status_sensor_->publish_state(value.status);
+  }
+
+  if (this->quaternion_w_sensor_ != nullptr) {
+    this->quaternion_w_sensor_->publish_state(qw);
+  }
+  if (this->quaternion_x_sensor_ != nullptr) {
+    this->quaternion_x_sensor_->publish_state(qx);
+  }
+  if (this->quaternion_y_sensor_ != nullptr) {
+    this->quaternion_y_sensor_->publish_state(qy);
+  }
+  if (this->quaternion_z_sensor_ != nullptr) {
+    this->quaternion_z_sensor_->publish_state(qz);
+  }
 
   const float sinr_cosp = 2.0f * ((qw * qx) + (qy * qz));
   const float cosr_cosp = 1.0f - (2.0f * ((qx * qx) + (qy * qy)));
@@ -178,15 +207,15 @@ void BNO085Component::publish_rotation_vector_(const sh2_SensorValue_t &value) {
   }
 }
 
-void BNO085Component::publish_accelerometer_(const sh2_SensorValue_t &value) {
-  if (this->accel_x_sensor_ != nullptr) {
-    this->accel_x_sensor_->publish_state(value.un.accelerometer.x);
+void BNO085Component::publish_linear_acceleration_(const sh2_SensorValue_t &value) {
+  if (this->linear_accel_x_sensor_ != nullptr) {
+    this->linear_accel_x_sensor_->publish_state(value.un.linearAcceleration.x);
   }
-  if (this->accel_y_sensor_ != nullptr) {
-    this->accel_y_sensor_->publish_state(value.un.accelerometer.y);
+  if (this->linear_accel_y_sensor_ != nullptr) {
+    this->linear_accel_y_sensor_->publish_state(value.un.linearAcceleration.y);
   }
-  if (this->accel_z_sensor_ != nullptr) {
-    this->accel_z_sensor_->publish_state(value.un.accelerometer.z);
+  if (this->linear_accel_z_sensor_ != nullptr) {
+    this->linear_accel_z_sensor_->publish_state(value.un.linearAcceleration.z);
   }
 }
 
